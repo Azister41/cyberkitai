@@ -1,71 +1,88 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cyberkit AI Room</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-body{font-family:Inter,sans-serif;background:#1a1a1a;color:#e5e5e5}
-.grad{background:linear-gradient(135deg,#8b5cf6,#3b82f6)}
-.dot span{animation:b 1s infinite;display:inline-block}.dot span:nth-child(2){animation-delay:.2s}.dot span:nth-child(3){animation-delay:.4s}
-@keyframes b{50%{opacity:.2}}
-pre{background:#111;padding:8px;border-radius:8px;overflow-x:auto;font-size:12px}
+html, body { height: 100%; margin: 0; }
+body { font-family: Inter, sans-serif; background: #1a1a1a; color: #e5e5e5; overflow: hidden; }
+/* Tinggi layar yang benar di HP (tidak tertutup bar browser) */
+.app { height: 100vh; height: 100dvh; }
+.grad { background: linear-gradient(135deg, #8b5cf6, #3b82f6); }
+.dot span { animation: b 1s infinite; display: inline-block; }
+.dot span:nth-child(2) { animation-delay: .2s; }
+.dot span:nth-child(3) { animation-delay: .4s; }
+@keyframes b { 50% { opacity: .2; } }
+pre { background: #111; padding: 8px; border-radius: 8px; overflow-x: auto; font-size: 12px; white-space: pre; }
+.safe-b { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 </style>
 </head>
-<body class="h-screen overflow-hidden">
-<div class="flex h-full">
-  <!-- Sidebar kiri -->
-  <aside id="side" class="hidden md:flex flex-col fixed md:static inset-0 z-20 md:w-64 bg-[#141414] border-r border-white/10 p-3 gap-3">
-    <div class="flex justify-between items-center"><b class="text-lg"><span class="bg-clip-text text-transparent grad">Cyberkit</span> AI Room</b>
-      <button class="md:hidden px-2" onclick="toggleSide()">✕</button></div>
+<body>
+<div class="app flex">
+  <!-- Sidebar kiri: di HP muncul sebagai layar penuh, di desktop selalu tampil -->
+  <aside id="side" class="hidden md:flex flex-col fixed md:static inset-0 md:inset-auto z-20 w-full md:w-64 bg-[#141414] border-r border-white/10 p-3 gap-3 overflow-y-auto">
+    <div class="flex justify-between items-center">
+      <b class="text-lg"><span class="bg-clip-text text-transparent grad">Cyberkit</span> AI Room</b>
+      <button class="md:hidden px-2 text-xl" onclick="toggleSide()">✕</button>
+    </div>
     <button onclick="newRoom()" class="grad rounded-lg py-2 font-medium">+ New Room</button>
     <div id="rooms" class="space-y-1"></div>
     <div class="text-xs text-white/50 mt-2">AI AGENTS</div>
     <div id="agentList" class="space-y-1 text-sm flex-1 overflow-y-auto"></div>
-    <div class="text-xs"><div id="tokLabel" class="mb-1"></div><div class="h-2 bg-white/10 rounded"><div id="tokBar" class="h-2 rounded grad" style="width:0"></div></div>
-      <div id="msgLabel" class="mt-1 text-white/50"></div></div>
+    <div class="text-xs">
+      <div id="tokLabel" class="mb-1"></div>
+      <div class="h-2 bg-white/10 rounded"><div id="tokBar" class="h-2 rounded grad" style="width:0"></div></div>
+      <div id="msgLabel" class="mt-1 text-white/50"></div>
+    </div>
   </aside>
-  <!-- Chat tengah -->
-  <main class="flex-1 flex flex-col min-w-0">
-    <header class="p-3 border-b border-white/10 flex items-center gap-3">
-      <button class="md:hidden" onclick="toggleSide()">☰</button>
-      <div class="min-w-0"><div id="roomName" class="font-semibold truncate"></div><div id="roomAvatars" class="flex -space-x-1 mt-1"></div></div>
-      <div class="ml-auto flex items-center gap-2 text-xs">
+
+  <!-- Area chat tengah -->
+  <main class="flex-1 flex flex-col min-w-0 h-full">
+    <header class="p-3 border-b border-white/10 flex flex-wrap items-center gap-2">
+      <button class="md:hidden px-2 py-1 rounded bg-white/10" onclick="toggleSide()">☰</button>
+      <div class="min-w-0 flex-1">
+        <div id="roomName" class="font-semibold truncate"></div>
+        <div id="roomAvatars" class="flex -space-x-1 mt-1"></div>
+      </div>
+      <div class="flex items-center gap-2 text-xs flex-wrap">
         <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="debate" onchange="state.debate=this.checked;save()"> Debat</label>
-        <button onclick="summarize()" class="px-2 py-1 rounded bg-white/10">Buat Kesimpulan</button>
+        <button onclick="summarize()" class="px-2 py-1 rounded bg-white/10">Kesimpulan</button>
         <button onclick="openAgent()" class="px-2 py-1 rounded bg-white/10">+ AI</button>
       </div>
     </header>
-    <div id="chat" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+
+    <div id="chat" class="flex-1 overflow-y-auto p-3 md:p-4 space-y-3 min-h-0"></div>
     <div id="typing" class="px-4 text-xs text-white/60 h-5"></div>
-    <div class="p-3 flex gap-2">
-      <input id="inp" class="flex-1 bg-[#2a2a2a] rounded-lg px-3 py-2 outline-none focus:ring-1 ring-violet-500" placeholder="Ask anything... @mention AI untuk panggil dia" onkeydown="if(event.key==='Enter')send()">
+
+    <div class="p-3 flex gap-2 safe-b border-t border-white/5 bg-[#1a1a1a]">
+      <input id="inp" class="flex-1 min-w-0 bg-[#2a2a2a] rounded-lg px-3 py-2 outline-none focus:ring-1 ring-violet-500" placeholder="Ask anything... @mention AI untuk panggil dia" onkeydown="if(event.key==='Enter')send()">
       <button id="sendBtn" onclick="send()" class="grad rounded-lg px-4">Kirim</button>
     </div>
   </main>
-  <!-- Kanan -->
+
+  <!-- Panel kanan: hanya tampil di layar lebar -->
   <aside class="hidden xl:flex flex-col w-72 bg-[#141414] border-l border-white/10 p-3 gap-3 text-sm overflow-y-auto">
-    <div class="font-semibold">Detail AI di Room</div><div id="detail" class="space-y-3"></div>
+    <div class="font-semibold">Detail AI di Room</div>
+    <div id="detail" class="space-y-3"></div>
   </aside>
 </div>
-<!-- Modal -->
-<div id="modal" class="hidden fixed inset-0 z-30 bg-black/70 flex items-center justify-center p-4"><div id="modalBox" class="bg-[#2a2a2a] rounded-xl p-5 w-full max-w-sm"></div></div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js"></script>
+<div id="modal" class="hidden fixed inset-0 z-30 bg-black/70 flex items-center justify-center p-4">
+  <div id="modalBox" class="bg-[#2a2a2a] rounded-xl p-5 w-full max-w-sm"></div>
+</div>
+
 <script src="agents.js"></script>
+<script src="firebase-config.js"></script>
 <script>
-const MAX_MSG = Infinity, MAX_TOK = Infinity, ROUNDS = 3; // pemakaian pribadi: tanpa limit
+const MAX_MSG = Infinity, MAX_TOK = Infinity, ROUNDS = 3;
 const $ = id => document.getElementById(id);
 const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-
-// Tanggal hari ini versi WIB, dipakai buat reset jatah jam 00:00 WIB
 const todayWIB = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
 
-// Ambil state dari LocalStorage, kalau belum ada bikin default
+// State dari LocalStorage, kalau belum ada pakai default
 let state = JSON.parse(localStorage.getItem('cyberkit') || 'null') || {
   agents: DEFAULT_AGENTS,
   rooms: [
@@ -78,7 +95,7 @@ let state = JSON.parse(localStorage.getItem('cyberkit') || 'null') || {
 let busy = false, lastAgent = null;
 const save = () => localStorage.setItem('cyberkit', JSON.stringify(state));
 
-// Reset jatah kalau ganti hari
+// Reset hitungan harian kalau ganti hari (WIB)
 function checkReset() {
   if (state.usage.date !== todayWIB()) state.usage = { date: todayWIB(), msgs: 0, tokens: {} };
 }
@@ -88,115 +105,134 @@ const msgs = () => (state.messages[state.active] ||= []);
 const tokOf = id => state.usage.tokens[id] || 0;
 const time = t => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
-function modal(html) { $('modalBox').innerHTML = html + '<button onclick="closeModal()" class="mt-3 w-full py-2 rounded bg-white/10">Tutup</button>'; $('modal').classList.remove('hidden'); }
+// Modal sederhana
+function modal(html) {
+  $('modalBox').innerHTML = html + '<button onclick="closeModal()" class="mt-3 w-full py-2 rounded bg-white/10">Tutup</button>';
+  $('modal').classList.remove('hidden');
+}
 function closeModal() { $('modal').classList.add('hidden'); }
-function limitModal() { modal('<div class="text-3xl mb-2">😅</div><b>Jatah gratis hari ini habis, Mas!</b><p class="text-sm text-white/70 mt-2">Balik lagi besok ya (reset jam 00:00 WIB). Atau upgrade ke Pro untuk unlimited.</p>'); }
+// Buka/tutup sidebar di HP
 function toggleSide() { $('side').classList.toggle('hidden'); }
 
-// Gambar ulang seluruh UI
+// Gambar ulang seluruh tampilan
 function render() {
   checkReset();
   const r = room();
-  $('rooms').innerHTML = state.rooms.map(x => `<button onclick="state.active='${x.id}';save();render();$('side').classList.add('hidden')" class="w-full text-left px-3 py-2 rounded-lg ${x.id === r.id ? 'bg-white/10' : 'hover:bg-white/5'}"># ${esc(x.name)}</button>`).join('');
+  $('rooms').innerHTML = state.rooms.map(x => `<button onclick="state.active='${x.id}';save();$('side').classList.add('hidden');render()" class="w-full text-left px-3 py-2 rounded-lg ${x.id === r.id ? 'bg-white/10' : 'hover:bg-white/5'}"># ${esc(x.name)}</button>`).join('');
   $('agentList').innerHTML = state.agents.map(a => `<div class="flex items-center gap-2 px-2 py-1"><span class="w-2 h-2 rounded-full bg-green-500"></span>${a.emoji} ${esc(a.name)}</div>`).join('');
   $('roomName').textContent = r.name;
-  $('roomAvatars').innerHTML = r.members.map(id => { const a = agent(id); return a ? `<span title="${esc(a.name)}" class="w-6 h-6 rounded-full flex items-center justify-center text-xs" style="background:${a.color}">${a.emoji}</span>` : ''; }).join('');
+  $('roomAvatars').innerHTML = r.members.map(id => {
+    const a = agent(id);
+    return a ? `<span title="${esc(a.name)}" class="w-6 h-6 rounded-full flex items-center justify-center text-xs" style="background:${a.color}">${a.emoji}</span>` : '';
+  }).join('');
   $('debate').checked = state.debate;
-  const tot = Object.values(state.usage.tokens).reduce((a, b) => a + b, 0), pct = 0;
-  $('tokLabel').textContent = `Token Hari Ini: ${tot} (tanpa limit)`; $('tokBar').style.width = pct + '%';
+  const tot = Object.values(state.usage.tokens).reduce((a, b) => a + b, 0);
+  $('tokLabel').textContent = `Token Hari Ini: ${tot} (tanpa limit)`;
+  $('tokBar').style.width = '0%';
   $('msgLabel').textContent = `Pesan hari ini: ${state.usage.msgs}`;
+
   $('chat').innerHTML = msgs().map(m => {
     const a = m.agentId ? agent(m.agentId) : null;
-    if (!a) return `<div class="flex justify-end"><div class="max-w-[80%] grad rounded-2xl px-3 py-2 whitespace-pre-wrap">${esc(m.text)}<div class="text-[10px] opacity-70 text-right">${time(m.timestamp)}</div></div></div>`;
-    return `<div class="flex gap-2"><div class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center" style="background:${a.color}">${a.emoji}</div>
-      <div class="max-w-[80%] bg-[#2a2a2a] rounded-2xl px-3 py-2"><div class="text-xs font-semibold" style="color:${a.color}">${esc(a.name)} <span class="text-white/40 font-normal">${time(m.timestamp)}</span></div>
-      <div class="whitespace-pre-wrap break-words">${fmt(m.text)}</div></div></div>`;
+    if (!a) return `<div class="flex justify-end"><div class="max-w-[85%] md:max-w-[80%] grad rounded-2xl px-3 py-2 whitespace-pre-wrap break-words">${esc(m.text)}<div class="text-[10px] opacity-70 text-right">${time(m.timestamp)}</div></div></div>`;
+    return `<div class="flex gap-2">
+      <div class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center" style="background:${a.color}">${a.emoji}</div>
+      <div class="max-w-[85%] md:max-w-[80%] min-w-0 bg-[#2a2a2a] rounded-2xl px-3 py-2">
+        <div class="text-xs font-semibold" style="color:${a.color}">${esc(a.name)} <span class="text-white/40 font-normal">${time(m.timestamp)}</span></div>
+        <div class="whitespace-pre-wrap break-words">${fmt(m.text)}</div>
+      </div></div>`;
   }).join('');
   $('chat').scrollTop = $('chat').scrollHeight;
-  $('detail').innerHTML = r.members.map(id => { const a = agent(id); if (!a) return '';
-    return `<div class="bg-white/5 rounded-lg p-3 ${lastAgent === id ? 'ring-1 ring-violet-500' : ''}"><div class="font-medium">${a.emoji} ${esc(a.name)}</div>
+
+  $('detail').innerHTML = r.members.map(id => {
+    const a = agent(id); if (!a) return '';
+    return `<div class="bg-white/5 rounded-lg p-3 ${lastAgent === id ? 'ring-1 ring-violet-500' : ''}">
+      <div class="font-medium">${a.emoji} ${esc(a.name)}</div>
       <div class="text-xs text-white/50 my-1">Token: ${tokOf(id)}</div>
-      <select class="w-full bg-[#2a2a2a] rounded p-1 text-xs mb-1" onchange="agent('${id}').provider=this.value;save()">${['groq', 'gemini', 'openrouter'].map(p => `<option ${a.provider === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
-      <input class="w-full bg-[#2a2a2a] rounded p-1 text-xs" value="${esc(a.model)}" onchange="agent('${id}').model=this.value;save()"></div>`; }).join('');
+      <select class="w-full bg-[#2a2a2a] rounded p-1 text-xs mb-1" onchange="agent('${id}').provider=this.value;save()">${['groq','gemini','openrouter'].map(p => `<option ${a.provider === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
+      <input class="w-full bg-[#2a2a2a] rounded p-1 text-xs" value="${esc(a.model)}" onchange="agent('${id}').model=this.value;save()">
+    </div>`;
+  }).join('');
 }
-// Format sederhana: blok kode ``` jadi <pre>
+
+// Blok kode ``` jadi <pre>
 const fmt = t => esc(t).replace(/```(?:\w+)?\n?([\s\S]*?)```/g, '<pre>$1</pre>');
 
-// Tambah pesan ke room + simpan (lokal & Firestore kalau aktif)
-function addMsg(m) {
-  m.timestamp = Date.now(); msgs().push(m); save();
-  cloud.save('messages', `${state.active}_${m.timestamp}`, { roomId: state.active, agentName: m.agentId ? agent(m.agentId).name : 'User', text: m.text, timestamp: m.timestamp, tokenUsed: m.tokenUsed || 0 });
-  render();
-}
+function addMsg(m) { m.timestamp = Date.now(); msgs().push(m); save(); render(); }
 
-// Susun riwayat chat buat dikirim ke AI: pesan sendiri = assistant, sisanya = user (dikasih label nama)
+// Susun riwayat untuk dikirim ke AI
 function buildMessages(a) {
   const out = [];
   msgs().slice(-12).forEach(m => {
     const own = m.agentId === a.id, who = m.agentId ? agent(m.agentId).name : 'User';
     const role = own ? 'assistant' : 'user', content = own ? m.text : `[${who}]: ${m.text}`;
-    if (out.length && out[out.length - 1].role === role) out[out.length - 1].content += '\n' + content; else out.push({ role, content });
+    if (out.length && out[out.length - 1].role === role) out[out.length - 1].content += '\n' + content;
+    else out.push({ role, content });
   });
   if (!out.length || out[0].role !== 'user') out.unshift({ role: 'user', content: '(mulai diskusi)' });
   return out;
 }
 
-// Panggil backend proxy, balikin {text, tokens}
+// Panggil proxy /api/chat
 async function callAI(a, messages) {
-  const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ agentName: a.name, persona: a.persona, messages, provider: a.provider, model: a.model }) });
+  const r = await fetch('/api/chat', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ agentName: a.name, persona: a.persona, messages, provider: a.provider, model: a.model })
+  });
   const d = await r.json();
   if (!r.ok) throw new Error(d.error || 'Gagal memanggil AI');
   return d;
 }
 
-// Satu AI menjawab (dengan animasi mengetik + cek limit token)
+// Satu AI menjawab
 async function respond(a, messages) {
-  if (tokOf(a.id) >= MAX_TOK) { addMsg({ agentId: a.id, text: '⛔ Jatah token saya hari ini habis, Mas.' }); return false; }
-  lastAgent = a.id; $('typing').innerHTML = `${esc(a.name)} sedang mengetik<span class="dot"><span>.</span><span>.</span><span>.</span></span>`;
+  lastAgent = a.id;
+  $('typing').innerHTML = `${esc(a.name)} sedang mengetik<span class="dot"><span>.</span><span>.</span><span>.</span></span>`;
   try {
     const d = await callAI(a, messages || buildMessages(a));
     state.usage.tokens[a.id] = tokOf(a.id) + (d.tokens || 0);
     addMsg({ agentId: a.id, text: d.text, tokenUsed: d.tokens });
-    cloud.save('usage', state.usage.date, state.usage);
-    return true;
-  } catch (e) { addMsg({ agentId: a.id, text: '⚠️ ' + e.message }); return false; }
-  finally { $('typing').textContent = ''; }
+  } catch (e) {
+    addMsg({ agentId: a.id, text: '⚠️ ' + e.message });
+  } finally {
+    $('typing').textContent = '';
+  }
 }
 
-// Kirim pesan user: @mention -> hanya AI itu, tanpa mention -> semua gantian. Mode debat = 3 putaran
+// Kirim pesan user: @mention = hanya AI itu, tanpa mention = semua bergiliran
 async function send() {
-  const text = $('inp').value.trim(); if (!text || busy) return;
+  const text = $('inp').value.trim();
+  if (!text || busy) return;
   checkReset();
-  if (state.usage.msgs >= MAX_MSG) return limitModal();
-  $('inp').value = ''; busy = true; $('sendBtn').disabled = true;
-  state.usage.msgs++; addMsg({ text });
+  $('inp').value = '';
+  busy = true; $('sendBtn').disabled = true;
+  state.usage.msgs++;
+  addMsg({ text });
   const members = room().members.map(agent).filter(Boolean);
   const mentioned = members.filter(a => new RegExp('@' + a.name + '\\b', 'i').test(text));
   const targets = mentioned.length ? mentioned : members;
   const rounds = state.debate && !mentioned.length ? ROUNDS : 1;
   for (let i = 0; i < rounds; i++) for (const a of targets) await respond(a);
   busy = false; $('sendBtn').disabled = false; render();
-  if (state.usage.msgs >= MAX_MSG) limitModal();
 }
 
-// Kesimpulan: AI pertama di room merangkum semua diskusi
+// Kesimpulan oleh AI pertama di room
 async function summarize() {
   if (busy || !msgs().length) return;
   const a = agent(room().members[0]); if (!a) return;
   busy = true;
   const log = msgs().map(m => `${m.agentId ? agent(m.agentId).name : 'User'}: ${m.text}`).join('\n');
   await respond(a, [{ role: 'user', content: 'Rangkum diskusi berikut jadi 1 kesimpulan singkat dan poin tindak lanjut:\n\n' + log }]);
-  busy = false;
+  busy = false; render();
 }
 
+// Buat room baru
 function newRoom() {
   const name = prompt('Nama room baru, Bro?'); if (!name) return;
   const r = { id: 'r' + Date.now(), name, members: state.agents.map(a => a.id) };
-  state.rooms.push(r); state.active = r.id; save(); cloud.save('rooms', r.id, { ...r, createdAt: Date.now() }); render();
+  state.rooms.push(r); state.active = r.id; save(); render();
 }
 
-// Form tambah AI Agent baru ke room aktif
+// Form tambah AI baru
 function openAgent() {
   modal(`<b>Tambah AI Agent</b><div class="space-y-2 mt-3 text-sm">
     <input id="n" placeholder="Nama" class="w-full bg-[#1a1a1a] rounded p-2">
@@ -205,12 +241,14 @@ function openAgent() {
     <textarea id="p" placeholder="Persona / System Prompt" class="w-full bg-[#1a1a1a] rounded p-2"></textarea>
     <select id="pr" class="w-full bg-[#1a1a1a] rounded p-2"><option>groq</option><option>gemini</option><option>openrouter</option></select>
     <input id="m" placeholder="Model (mis. llama-3.3-70b-versatile)" class="w-full bg-[#1a1a1a] rounded p-2">
-    <button onclick="addAgent()" class="grad w-full rounded py-2">Simpan</button></div>`);
+    <button onclick="addAgent()" class="grad w-full rounded py-2">Simpan</button>
+  </div>`);
 }
 function addAgent() {
   const name = $('n').value.trim(); if (!name) return;
-  const a = { id: 'a' + Date.now(), name, emoji: $('e').value || '🤖', color: $('c').value, persona: $('p').value, provider: $('pr').value, model: $('m').value || 'llama-3.3-70b-versatile' };
-  state.agents.push(a); room().members.push(a.id); save(); cloud.save('agents', a.id, a); closeModal(); render();
+  const a = { id: 'a' + Date.now(), name, emoji: $('e').value || '🤖', color: $('c').value,
+    persona: $('p').value, provider: $('pr').value, model: $('m').value || 'llama-3.3-70b-versatile' };
+  state.agents.push(a); room().members.push(a.id); save(); closeModal(); render();
 }
 render();
 </script>
